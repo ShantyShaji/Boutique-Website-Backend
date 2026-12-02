@@ -1,0 +1,201 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("CUSTOMER")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  cart Cart?
+  orders Order[]
+  savedDesigns SavedDesign[]
+  customDesignRequests CustomDesignRequest[]
+  notifications Notification[]
+}
+
+model Category {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique
+  slug        String  @unique
+  description String?
+  image       String?
+  isActive    Boolean @default(true)
+
+  products Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Product {
+  id          Int     @id @default(autoincrement())
+  name        String
+  slug        String  @unique
+  description String?
+  price       Decimal @db.Decimal(10, 2)
+  stock       Int     @default(0)
+  sku         String? @unique
+
+  images String[]
+  sizes  String[]
+  colors String[]
+
+  isActive   Boolean @default(true)
+  isFeatured Boolean @default(false)
+
+  cartItems CartItem[]
+  orderItems OrderItem[]
+
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
+model Cart {
+  id        Int        @id @default(autoincrement())
+  userId    Int        @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id         Int      @id @default(autoincrement())
+  cartId     Int
+  productId  Int
+  quantity   Int      @default(1)
+  selectedSize  String?
+  selectedColor String?
+  variantKey String
+
+  cart       Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id])
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([cartId, productId, variantKey])
+}
+
+model Order {
+  id          Int      @id @default(autoincrement())
+  orderNumber String   @unique
+
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  items       OrderItem[]
+
+  subtotal    Decimal  @db.Decimal(10, 2)
+  shippingFee Decimal  @default(0) @db.Decimal(10, 2)
+  total       Decimal  @db.Decimal(10, 2)
+
+  status        String @default("PENDING")
+  paymentStatus String @default("PENDING")
+  paymentMethod String?
+
+  shippingAddress Json
+
+  notes       String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+
+  orderId   Int
+  productId Int
+
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  productName  String
+  productImage String?
+  price        Decimal @db.Decimal(10, 2)
+  quantity     Int
+
+  selectedSize  String?
+  selectedColor String?
+
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model SavedDesign {
+  id          String   @id @default(uuid())
+  userId      Int
+  title       String
+  description String   @db.Text
+  imageUrl    String   @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  customDesignRequests CustomDesignRequest[]
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model CustomDesignRequest {
+  id            String   @id @default(uuid())
+  userId        Int
+  savedDesignId String
+  notes         String?  @db.Text
+  status        String   @default("PENDING")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  quotedPrice   Decimal?  @db.Decimal(10, 2)
+  advanceAmount Decimal?  @db.Decimal(10, 2)
+  quoteStatus   String    @default("NOT_SENT")
+  paymentStatus  String @default("PENDING")
+  paidAdvance    Decimal? @db.Decimal(10, 2)
+  paymentDate    DateTime?
+  productionStatus String   @default("NOT_STARTED")
+  productionNotes  String?  @db.Text
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  savedDesign SavedDesign @relation(fields: [savedDesignId], references: [id], onDelete: Cascade)
+
+  paidBalance       Decimal?  @db.Decimal(10, 2)
+  balancePaymentDate DateTime?
+
+  @@index([userId])
+  @@index([savedDesignId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    Int
+  title     String
+  message   String   @db.Text
+  type      String   @default("PRODUCTION_UPDATE")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
