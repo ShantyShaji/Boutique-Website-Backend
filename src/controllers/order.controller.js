@@ -243,8 +243,99 @@ const getOrderById = async (req, res) => {
   }
 };
 
+
+// DUMMY FULL ORDER PAYMENT
+const simulateOrderPayment = async (req, res) => {
+  try {
+    const orderId = Number(req.params.id);
+    const userId = req.user.userId;
+
+    if (!Number.isInteger(orderId) || orderId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order ID.",
+      });
+    }
+
+    const order = await prisma.order.findFirst({
+      where: {
+        id: orderId,
+        userId,
+      },
+    });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found.",
+      });
+    }
+
+    if (order.paymentMethod !== "ONLINE") {
+      return res.status(400).json({
+        success: false,
+        message: "Online payment is not available for this order.",
+      });
+    }
+
+    if (order.paymentStatus === "PAID") {
+      return res.status(400).json({
+        success: false,
+        message: "This order has already been paid.",
+      });
+    }
+
+    if (order.paymentStatus !== "PENDING") {
+      return res.status(400).json({
+        success: false,
+        message: "This order cannot be paid in its current status.",
+      });
+    }
+
+    const updated = await prisma.order.updateMany({
+      where: {
+        id: orderId,
+        userId,
+        paymentMethod: "ONLINE",
+        paymentStatus: "PENDING",
+      },
+      data: {
+        paymentStatus: "PAID",
+      },
+    });
+
+    if (updated.count !== 1) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment could not be completed. Please refresh and try again.",
+      });
+    }
+
+    const updatedOrder = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Payment completed successfully!",
+      order: updatedOrder,
+    });
+
+  } catch (error) {
+    console.error("Order payment error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to process payment.",
+    });
+  }
+};
+
+
 module.exports = {
   createOrder,
   getMyOrders,
   getOrderById,
+  simulateOrderPayment,
 };

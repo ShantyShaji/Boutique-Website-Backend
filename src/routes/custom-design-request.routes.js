@@ -5,6 +5,7 @@ const router = express.Router();
 const {
   createCustomDesignRequest,
   getMyCustomDesignRequests,
+  getCustomDesignRequestById,
   cancelCustomDesignRequest,
   respondToQuotation,
   simulateAdvancePayment,
@@ -18,6 +19,8 @@ router.post("/", authenticateUser, createCustomDesignRequest);
 
 // Get customer's requests
 router.get("/my-requests", authenticateUser, getMyCustomDesignRequests);
+
+router.get("/:id", authenticateUser, getCustomDesignRequestById);
 
 // Cancel a pending request
 router.patch("/:id/cancel", authenticateUser, cancelCustomDesignRequest);

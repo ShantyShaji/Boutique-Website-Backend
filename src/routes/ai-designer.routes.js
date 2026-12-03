@@ -8,9 +8,21 @@ const {
 } = require("../controllers/ai-designer.controller");
 
 const authenticateUser = require("../middleware/auth.middleware");
+const requireCustomer = require("../middleware/customer.middleware");
 
-router.post("/chat", authenticateUser, generateFashionResponse);
+// AI Fashion Designer — logged-in customers only
+router.post(
+  "/chat",
+  authenticateUser,
+  requireCustomer,
+  generateFashionResponse
+);
 
-router.post("/generate-image", authenticateUser, generateOutfitImage);
+router.post(
+  "/generate-image",
+  authenticateUser,
+  requireCustomer,
+  generateOutfitImage
+);
 
 module.exports = router;

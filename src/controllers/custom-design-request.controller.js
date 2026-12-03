@@ -85,6 +85,40 @@ const getMyCustomDesignRequests = async (req, res) => {
   }
 };
 
+// Get one custom design request by ID
+const getCustomDesignRequestById = async (req, res) => {
+  try {
+    const request = await prisma.customDesignRequest.findFirst({
+      where: {
+        id: req.params.id,
+        userId: req.user.userId,
+      },
+      include: {
+        savedDesign: true,
+      },
+    });
+
+    if (!request) {
+      return res.status(404).json({
+        success: false,
+        message: "Custom design request not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      request,
+    });
+  } catch (error) {
+    console.error("Get custom design request by ID error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch custom design request.",
+    });
+  }
+};
+
 // Cancel a pending request
 const cancelCustomDesignRequest = async (req, res) => {
   try {
@@ -340,6 +374,7 @@ const simulateBalancePayment = async (req, res) => {
 module.exports = {
   createCustomDesignRequest,
   getMyCustomDesignRequests,
+  getCustomDesignRequestById,
   cancelCustomDesignRequest,
   respondToQuotation,
   simulateAdvancePayment,
